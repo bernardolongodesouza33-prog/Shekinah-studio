@@ -1,0 +1,14 @@
+{
+  "name": "Shekinah Studio — Agendamento",
+  "short_name": "Shekinah",
+  "description": "Agende seu horário no Shekinah Studio",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbf5f2",
+  "theme_color": "#f4e4de",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
