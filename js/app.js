@@ -12,7 +12,7 @@ const SALAO = {
   endereco: 'Av. Euclides da Cunha, lote 1, quadra 40, esquina com a Rua Vassouras, São João de Meriti, RJ',
   whatsapp: '5521983757276',
   telefone: '(21) 98375-7276',
-  instagram: '7shekinah_studio',
+  instagram: '7sheknah_studio',
   funcionamento: 'Segunda a sábado, das 8h às 18h'
 };
 const TZ = 'America/Sao_Paulo';
@@ -288,7 +288,7 @@ async function viewInicio() {
       <p>${esc(SALAO.funcionamento)}</p>
       <div class="coluna-botoes">
         <a class="btn btn-zap" href="${linkZap(SALAO.telefone)}" target="_blank" rel="noopener">WhatsApp ${esc(SALAO.telefone)}</a>
-        <a class="btn btn-sec" href="https://instagram.com/${SALAO.instagram}" target="_blank" rel="noopener">Instagram @${esc(SALAO.instagram)}</a>
+        <a class="btn btn-sec" href="https://www.instagram.com/${encodeURIComponent(SALAO.instagram)}/" target="_blank" rel="noopener">Instagram @${esc(SALAO.instagram)}</a>
       </div>
     </section>
     <p class="rodape">Shekinah Studio · ${esc(SALAO.dona)}</p>`;
