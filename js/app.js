@@ -893,3 +893,32 @@ async function viewAdminServicos() {
   render();
 })();
 })();
+
+/* =============== Mostrar/ocultar senha (botão de olho) =============== */
+const OLHO_ABERTO = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const OLHO_FECHADO = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.1 4M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+function prepararOlhos(raiz = document) {
+  raiz.querySelectorAll('input[type="password"]:not([data-olho])').forEach((inp) => {
+    inp.dataset.olho = '1';
+    const caixa = document.createElement('span');
+    caixa.className = 'senha-caixa';
+    inp.parentNode.insertBefore(caixa, inp);
+    caixa.appendChild(inp);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'olho';
+    b.innerHTML = OLHO_FECHADO;
+    b.setAttribute('aria-label', 'Mostrar senha');
+    b.addEventListener('click', (e) => {
+      e.preventDefault();
+      const mostrar = inp.type === 'password';
+      inp.type = mostrar ? 'text' : 'password';
+      b.innerHTML = mostrar ? OLHO_ABERTO : OLHO_FECHADO;
+      b.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
+      inp.focus();
+    });
+    caixa.appendChild(b);
+  });
+}
+new MutationObserver(() => prepararOlhos()).observe(document.body, { childList: true, subtree: true });
+prepararOlhos();
