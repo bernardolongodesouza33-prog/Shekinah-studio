@@ -270,20 +270,28 @@ async function viewInicio() {
       ${botao}
     </section>
 
-    <section class="cartao">
+    <section class="galeria3d">
+      <h3 class="centro">Nossos trabalhos</h3>
+      <p class="muted centro">Deslize para ver</p>
+      <div class="carrossel3d" id="carrossel3d">
+        ${FOTOS.map(([f, t]) => `<figure class="slide3d"><img src="img/${f}" alt="${esc(t)}" loading="lazy" draggable="false"><figcaption>${esc(t)}</figcaption></figure>`).join('')}
+      </div>
+    </section>
+
+    <section class="cartao inclina">
       <h3>Serviços e preços</h3>
       <ul class="lista-preco">
         ${lista.map(([n, p]) => `<li><b>${esc(n)}${/promo/i.test(n) ? '<span class="tag">promoção</span>' : ''}</b><span class="preco">${brl(p)}</span></li>`).join('')}
       </ul>
     </section>
 
-    <section class="cartao">
+    <section class="cartao inclina">
       <h3>Onde estamos</h3>
       <p>${esc(SALAO.endereco)}</p>
       <a class="btn btn-sec" href="${mapa}" target="_blank" rel="noopener">📍 Ver no mapa</a>
     </section>
 
-    <section class="cartao">
+    <section class="cartao inclina">
       <h3>Atendimento</h3>
       <p>${esc(SALAO.funcionamento)}</p>
       <div class="coluna-botoes">
@@ -292,6 +300,43 @@ async function viewInicio() {
       </div>
     </section>
     <p class="rodape">Shekinah Studio · ${esc(SALAO.dona)}</p>`;
+  ativarEfeitos3D();
+}
+
+const FOTOS = [
+  ['unha-azul.jpg', 'Esmaltação azul petróleo'],
+  ['unha-vinho.jpg', 'Esmaltação vinho'],
+  ['unha-branca-pe.jpg', 'Pé com esmalte branco'],
+  ['unha-branca-pes.jpg', 'Pés com esmalte branco'],
+];
+
+/* Efeitos 3D: carrossel coverflow + cartões que endireitam ao rolar */
+function ativarEfeitos3D() {
+  const reduz = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const car = document.getElementById('carrossel3d');
+  if (car) {
+    const slides = [...car.children];
+    const desenhar = () => {
+      const c = car.getBoundingClientRect(); const meio = c.left + c.width / 2;
+      slides.forEach((el) => {
+        const r = el.getBoundingClientRect();
+        const d = Math.max(-1.6, Math.min(1.6, (r.left + r.width / 2 - meio) / r.width)); // 0 = centro
+        const a = Math.abs(d);
+        el.style.transform = reduz ? '' : `rotateY(${(-d * 48).toFixed(1)}deg) scale(${(1 - a * 0.14).toFixed(3)}) translateZ(${(-a * 60).toFixed(0)}px)`;
+        el.style.opacity = String(Math.max(0.45, 1 - a * 0.35).toFixed(2));
+        el.style.zIndex = String(10 - Math.round(a * 4));
+      });
+    };
+    let t = 0;
+    car.addEventListener('scroll', () => { cancelAnimationFrame(t); t = requestAnimationFrame(desenhar); }, { passive: true });
+    window.addEventListener('resize', desenhar);
+    // começa com a 1ª foto centralizada
+    requestAnimationFrame(() => { car.scrollLeft = 0; desenhar(); });
+  }
+  const cartoes = [...document.querySelectorAll('.inclina')];
+  if (reduz || !('IntersectionObserver' in window)) { cartoes.forEach((c) => c.classList.add('reta')); return; }
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('reta'); io.unobserve(e.target); } }), { threshold: 0.15 });
+  cartoes.forEach((c) => io.observe(c));
 }
 
 /* =============== Login, cadastro, senha =============== */
