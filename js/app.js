@@ -306,6 +306,8 @@ async function viewInicio() {
 const FOTOS = [
   ['unha-azul.jpg', 'Esmaltação azul petróleo'],
   ['unha-vinho.jpg', 'Esmaltação vinho'],
+  ['unha-azul2.jpg', 'Azul petróleo com detalhe dourado'],
+  ['unha-vinho2.jpg', 'Vinho brilhante'],
   ['unha-branca-pe.jpg', 'Pé com esmalte branco'],
   ['unha-branca-pes.jpg', 'Pés com esmalte branco'],
 ];
