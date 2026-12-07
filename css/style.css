@@ -232,3 +232,19 @@ label.campo .senha-caixa input { padding-right: 52px; }
 @media (prefers-reduced-motion: reduce) {
   .inclina { transform: none; opacity: 1; transition: none; }
 }
+
+
+/* ---------- Finanças ---------- */
+.fin-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+.fin-card { background: var(--branco); border: 1px solid var(--linha); border-radius: 16px; padding: 12px 8px; text-align: center; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 2px; }
+.fin-card small { color: var(--suave); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 800; }
+.fin-card b { font-family: var(--fonte-titulo); font-size: 1.25rem; color: var(--dourado); }
+.fin-card span { font-size: .72rem; color: var(--suave); }
+.fin-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.fin-nav h3 { margin: 0; } .fin-nav h3::first-letter { text-transform: uppercase; }
+.grafico { display: flex; align-items: flex-end; gap: 2px; height: 160px; padding-top: 16px; }
+.grafico .col { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; }
+.grafico .col i { display: block; width: 100%; max-width: 26px; border-radius: 6px 6px 0 0; background: linear-gradient(var(--dourado-claro), var(--dourado)); min-height: 0; }
+.grafico .col.atual i { background: linear-gradient(var(--rose), #c0877a); }
+.grafico .col small { font-size: .6rem; color: var(--suave); height: 12px; line-height: 12px; white-space: nowrap; }
+.grafico .col .val { font-size: .5rem; white-space: nowrap; color: var(--suave); }

@@ -184,6 +184,7 @@ function desenharCasca(path) {
       ${item('#/admin', '📅', 'Agenda', path === '/admin')}
       ${item('#/admin/horarios', '⏰', 'Horários', path === '/admin/horarios')}
       ${item('#/admin/servicos', '💅', 'Serviços', path === '/admin/servicos')}
+      ${item('#/admin/financas', '💰', 'Finanças', path === '/admin/financas')}
       ${item('#/', '🏠', 'Início', path === '/')}
     </nav>`;
   } else if (S.user) {
@@ -212,7 +213,7 @@ function desenharCasca(path) {
 const ROTAS = {
   '/': viewInicio, '/entrar': viewEntrar, '/cadastro': viewCadastro, '/esqueci': viewEsqueci, '/nova-senha': viewNovaSenha,
   '/agendar': viewAgendar, '/meus': viewMeus,
-  '/admin': viewAdminAgenda, '/admin/horarios': viewAdminHorarios, '/admin/servicos': viewAdminServicos
+  '/admin': viewAdminAgenda, '/admin/horarios': viewAdminHorarios, '/admin/servicos': viewAdminServicos, '/admin/financas': viewAdminFinancas
 };
 let renderId = 0;
 async function render() {
@@ -887,6 +888,57 @@ async function viewAdminHorarios() {
 }
 
 /* =============== Painel: serviços e preços =============== */
+/* =============== Finanças (só a Flávia) =============== */
+const finEstado = { ano: null, mes: null };
+async function viewAdminFinancas() {
+  const hoje = hojeISO();
+  if (!finEstado.ano) { finEstado.ano = Number(hoje.slice(0, 4)); finEstado.mes = Number(hoje.slice(5, 7)); }
+  const { ano, mes } = finEstado;
+  const { data, error } = await sb.from('agendamentos').select('data, valor, servicos(nome, preco)')
+    .eq('status', 'concluido').gte('data', `${ano}-01-01`).lte('data', `${ano}-12-31`);
+  if (error) throw error;
+  const reg = (data || []).map((a) => ({ data: a.data, valor: Number(a.valor ?? a.servicos?.preco ?? 0), nome: a.servicos?.nome || 'Serviço' }));
+  const soma = (l) => l.reduce((t, r) => t + r.valor, 0);
+  const doDia = reg.filter((r) => r.data === hoje);
+  const doMes = reg.filter((r) => Number(r.data.slice(5, 7)) === mes);
+  const porMes = Array.from({ length: 12 }, (_, i) => { const l = reg.filter((r) => Number(r.data.slice(5, 7)) === i + 1); return { n: l.length, v: soma(l) }; });
+  const ultDia = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  const porDia = Array.from({ length: ultDia }, (_, i) => { const d = `${ano}-${String(mes).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`; const l = reg.filter((r) => r.data === d); return { n: l.length, v: soma(l) }; });
+  const porServ = {};
+  doMes.forEach((r) => { porServ[r.nome] = porServ[r.nome] || { n: 0, v: 0 }; porServ[r.nome].n++; porServ[r.nome].v += r.valor; });
+  const barras = (arr, rot, atual) => {
+    const max = Math.max(1, ...arr.map((x) => x.v));
+    return `<div class="grafico">${arr.map((x, i) => `<div class="col ${i === atual ? 'atual' : ''}" title="${esc(rot(i))}: ${brl(x.v)} · ${x.n} atend.">
+      <span class="val">${x.v ? Math.round(x.v) : ''}</span><i style="height:${Math.max(x.v ? 4 : 0, (x.v / max) * 100)}%"></i><small>${esc(rot(i))}</small></div>`).join('')}</div>`;
+  };
+  const card = (t, l) => `<div class="fin-card"><small>${t}</small><b>${brl(soma(l))}</b><span>${l.length} ${l.length === 1 ? 'atendimento' : 'atendimentos'}</span></div>`;
+  $('#conteudo').innerHTML = `
+    <h2>Finanças</h2>
+    <p class="muted">Conta só os atendimentos marcados como <b>Concluir</b> na Agenda.</p>
+    <div class="fin-grade">
+      ${card('Hoje', doDia)}
+      ${card(MESES[mes - 1].charAt(0).toUpperCase() + MESES[mes - 1].slice(1), doMes)}
+      ${card('Ano ' + ano, reg)}
+    </div>
+    <section class="cartao">
+      <div class="fin-nav"><button class="btn btn-sec btn-mini" id="finAnt">‹</button><h3>${MESES[mes - 1]} de ${ano}</h3><button class="btn btn-sec btn-mini" id="finProx">›</button></div>
+      <p class="muted">Faturamento por dia (R$)</p>
+      ${barras(porDia, (i) => ((i + 1) % 5 === 0 || i === 0 ? String(i + 1) : ''), ano === Number(hoje.slice(0, 4)) && mes === Number(hoje.slice(5, 7)) ? Number(hoje.slice(8, 10)) - 1 : -1)}
+    </section>
+    <section class="cartao">
+      <h3>Ano ${ano}, mês a mês</h3>
+      <p class="muted">Faturamento por mês (R$)</p>
+      ${barras(porMes, (i) => MESES_CURTO[i], mes - 1)}
+    </section>
+    <section class="cartao">
+      <h3>Unhas feitas em ${MESES[mes - 1]}</h3>
+      ${Object.keys(porServ).length ? `<ul class="lista-preco">${Object.entries(porServ).sort((a, b) => b[1].v - a[1].v).map(([n, x]) => `<li><b>${esc(n)}</b><span class="preco">${x.n}× · ${brl(x.v)}</span></li>`).join('')}</ul>` : '<p class="muted">Nenhum atendimento concluído neste mês.</p>'}
+    </section>`;
+  const mover = (d) => { let m = finEstado.mes + d, a = finEstado.ano; if (m < 1) { m = 12; a--; } if (m > 12) { m = 1; a++; } finEstado.mes = m; finEstado.ano = a; render(); };
+  $('#finAnt').addEventListener('click', () => mover(-1));
+  $('#finProx').addEventListener('click', () => mover(1));
+}
+
 async function viewAdminServicos() {
   const { data, error } = await sb.from('servicos').select('*').order('ativo', { ascending: false }).order('nome');
   if (error) throw error;
