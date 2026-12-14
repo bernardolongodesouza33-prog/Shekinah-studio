@@ -1007,7 +1007,31 @@ async function viewAdminFinancas() {
     <section class="cartao">
       <h3>Unhas feitas em ${MESES[mes - 1]}</h3>
       ${Object.keys(porServ).length ? `<ul class="lista-preco">${Object.entries(porServ).sort((a, b) => b[1].v - a[1].v).map(([n, x]) => `<li><b>${esc(n)}</b><span class="preco">${x.n}× · ${brl(x.v)}</span></li>`).join('')}</ul>` : '<p class="muted">Nenhum atendimento concluído neste mês.</p>'}
+    </section>
+    <section class="cartao">
+      <h3>Resumo do dia no WhatsApp</h3>
+      <p class="muted">Todo dia às 19h (segunda a sábado) chega o que você fez e quanto ganhou.</p>
+      <p class="dica">Ativar (uma vez): abra o <a href="https://www.callmebot.com/?p=4333" target="_blank" rel="noopener">passo a passo do CallMeBot</a>, salve o número que aparece lá e mande para ele <b>I allow callmebot to send me messages</b>. Ele responde com a sua chave (APIKEY). O serviço é gratuito, para uso pessoal, e não é do WhatsApp.</p>
+      <form id="fZap">
+        <label class="campo">Seu WhatsApp (o que enviou a mensagem)<input name="fone" inputmode="tel" value="${esc(fmtFone(SALAO.telefone.replace(/\D/g, '')))}" required></label>
+        <label class="campo">Chave que o robô mandou<input name="chave" inputmode="numeric" autocomplete="off" required></label>
+        <button class="btn" type="submit">Salvar chave</button>
+      </form>
+      <p><button type="button" class="btn btn-sec btn-mini" id="btnResumo">Enviar o resumo de hoje agora</button></p>
     </section>`;
+  $('#fZap').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const { error: erro } = await sb.rpc('configurar_resumo_zap', { p_fone: f.fone.value, p_chave: f.chave.value });
+    if (erro) { toast('Confira o número e a chave.', 'erro'); return; }
+    f.chave.value = ''; toast('Chave salva!');
+  });
+  $('#btnResumo').addEventListener('click', async () => {
+    const { data: r, error: erro } = await sb.rpc('testar_resumo_zap');
+    if (erro) { toast(msgErro(erro), 'erro'); return; }
+    if (r === 'nao_configurado') { toast('Salve a chave primeiro.', 'erro'); return; }
+    toast('Pedido enviado. Veja o WhatsApp em alguns minutos.');
+  });
   const mover = (d) => { let m = finEstado.mes + d, a = finEstado.ano; if (m < 1) { m = 12; a--; } if (m > 12) { m = 1; a++; } finEstado.mes = m; finEstado.ano = a; render(); };
   $('#finAnt').addEventListener('click', () => mover(-1));
   $('#finProx').addEventListener('click', () => mover(1));
