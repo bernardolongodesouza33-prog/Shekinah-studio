@@ -174,6 +174,68 @@ async function carregarPublico() {
   S.config = c.data || null;
 }
 
+/* =============== Lembrete por notificação =============== */
+const urlPush = () => `${window.SHEKINAH_CONFIG.SUPABASE_URL}/functions/v1/lembrete-push`;
+const ehIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const temPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+async function salvarInscricao(sub) {
+  const j = sub.toJSON();
+  const { error } = await sb.rpc('salvar_inscricao_push', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+  if (error) throw error;
+}
+async function inscricaoAtual() {
+  const reg = await navigator.serviceWorker.getRegistration();
+  return reg ? reg.pushManager.getSubscription() : null;
+}
+async function ativarLembrete() {
+  if ((await Notification.requestPermission()) !== 'granted') return false;
+  await navigator.serviceWorker.register('sw.js');
+  const reg = await navigator.serviceWorker.ready;
+  const resp = await fetch(urlPush());
+  if (!resp.ok) throw new Error('chave indisponível');
+  const { publicKey } = await resp.json();
+  const chave = Uint8Array.from(atob(publicKey.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave });
+  await salvarInscricao(sub);
+  // notificação de teste, para a cliente ver que funcionou
+  const { data: { session } } = await sb.auth.getSession();
+  fetch(urlPush(), { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}` } }).catch(() => {});
+  return true;
+}
+// Ao sair da conta, este aparelho deixa de receber os lembretes dela
+async function desativarLembrete() {
+  if (!temPush()) return;
+  const sub = await inscricaoAtual();
+  if (!sub) return;
+  await sb.rpc('remover_inscricao_push', { p_endpoint: sub.endpoint });
+  await sub.unsubscribe();
+}
+async function mostrarCartaoLembrete() {
+  const cont = $('#lembrete');
+  if (!cont || S.perfil?.papel === 'admin') return;
+  const cartao = (texto, botao) => {
+    cont.innerHTML = `<div class="aviso-hoje"><b>🔔 Lembrete no celular</b><div style="margin-top:4px">${texto}</div>${botao ? '<div style="margin-top:8px"><button type="button" class="btn btn-mini" id="btnLembrete">Permitir avisos</button></div>' : ''}</div>`;
+  };
+  if (!temPush()) {
+    const instalado = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (ehIOS() && !instalado) cartao('No iPhone: toque em <b>Compartilhar</b> e em <b>Adicionar à Tela de Início</b>. Depois abra o app pelo ícone novo, entre na sua conta e permita os avisos.');
+    return;
+  }
+  if (Notification.permission === 'denied') { cartao('Os avisos estão bloqueados. Libere as notificações deste site nas configurações do navegador.'); return; }
+  try {
+    const sub = Notification.permission === 'granted' ? await inscricaoAtual() : null;
+    if (sub) { await salvarInscricao(sub); cartao('Ativado neste aparelho ✓'); return; }
+  } catch (e) { console.error(e); }
+  cartao('Receba um aviso antes do seu horário.', true);
+  $('#btnLembrete').addEventListener('click', async (ev) => {
+    ev.target.disabled = true;
+    try { if (await ativarLembrete()) toast('Avisos ativados!'); }
+    catch (e) { console.error(e); toast('Não foi possível ativar os avisos. Tente de novo.', 'erro'); }
+    mostrarCartaoLembrete();
+  });
+}
+
 /* =============== Casca e roteador =============== */
 function desenharCasca(path) {
   const adm = S.perfil?.papel === 'admin';
@@ -203,6 +265,7 @@ function desenharCasca(path) {
   document.body.classList.toggle('com-barra', path === '/agendar');
   const sair = $('#btnSair');
   if (sair) sair.addEventListener('click', async () => {
+    try { await desativarLembrete(); } catch (e) { console.error(e); }
     await sb.auth.signOut();
     S.user = null; S.perfil = null;
     location.hash = '#/';
@@ -582,12 +645,14 @@ async function viewConfirmado(id) {
         <div><span>Valor</span><b>${brl(ag.servicos.preco)}</b></div>
         <div><span>Local</span><b style="text-align:right;max-width:60%">${esc(SALAO.endereco)}</b></div>
       </div>
+      <div id="lembrete" style="margin-top:12px"></div>
       <div class="coluna-botoes">
         <a class="btn btn-zap" target="_blank" rel="noopener" href="${linkZap(SALAO.telefone, msg)}">Avisar a Flávia no WhatsApp</a>
         <a class="btn btn-sec" href="#/meus">Ver meus agendamentos</a>
       </div>
       <p class="dica" style="margin-top:12px">Você pode remarcar ou cancelar até 2 horas antes.</p>
     </section>`;
+  mostrarCartaoLembrete();
 }
 
 /* =============== Meus agendamentos =============== */
@@ -610,6 +675,7 @@ async function viewMeus() {
 
   $('#conteudo').innerHTML = `
     <h2>Meus agendamentos</h2>
+    <div id="lembrete"></div>
     ${proximos.length ? proximos.map((a) => {
       const pode = minutosAte(a.data, a.hora_inicio) >= lim;
       return card(a, pode
@@ -624,6 +690,7 @@ async function viewMeus() {
     if (e) { toast(msgErro(e), 'erro'); return; }
     toast('Agendamento cancelado.'); render();
   }));
+  mostrarCartaoLembrete();
   $$('[data-rem]').forEach((b) => b.addEventListener('click', () => {
     const ag = data.find((x) => x.id === b.dataset.rem);
     abrirRemarcar(ag, () => render());
