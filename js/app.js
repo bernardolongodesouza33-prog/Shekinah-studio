@@ -674,6 +674,12 @@ async function viewAdminAgenda() {
     : `${fmtDataCurta(ini)} a ${fmtDataCurta(fim)}`;
   const subt = E.modo === 'dia' ? fmtData(E.ref) : 'Semana';
 
+  // Mensagem pronta para a cliente: abre o WhatsApp dela e a Flávia só toca em enviar.
+  const msgLembrete = (a, nome) => {
+    const quando = a.data === hoje ? 'hoje' : a.data === addDias(hoje, 1) ? 'amanhã' : fmtData(a.data);
+    const servico = a.servicos?.nome ? ` (${a.servicos.nome})` : '';
+    return `Oi, ${nome.trim().split(/\s+/)[0]}! 💅 Passando para lembrar do seu horário no Shekinah Studio: ${quando} às ${hhmm(a.hora_inicio)}${servico}. Se precisar remarcar, é só me avisar por aqui.`;
+  };
   const cartaoAg = (a) => {
     const nome = a.usuarios?.nome || a.cliente_avulso_nome || 'Cliente';
     const fone = a.usuarios?.whatsapp || a.cliente_avulso_whatsapp || '';
@@ -687,6 +693,7 @@ async function viewAdminAgenda() {
         ${!a.usuario_id ? '<div><span class="badge">sem cadastro</span></div>' : ''}
         ${a.status !== 'confirmado' ? `<div><span class="badge ${a.status}">${a.status}</span></div>` : ''}
         ${ativo ? `<div class="acoes">
+          ${fone && paraMin(a.data, hhmm(a.hora_inicio)) > paraMin(agoraSP().data, agoraSP().hora) ? `<a class="btn btn-zap btn-mini" href="${esc(linkZap(fone, msgLembrete(a, nome)))}" target="_blank" rel="noopener">💬 Avisar cliente</a>` : ''}
           <button class="btn btn-mini" data-conc="${a.id}">Concluir</button>
           <button class="btn btn-sec btn-mini" data-rem="${a.id}">Remarcar</button>
           <button class="btn btn-perigo btn-mini" data-can="${a.id}">Cancelar</button></div>` : ''}
